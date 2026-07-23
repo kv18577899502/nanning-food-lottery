@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>南宁美食抽签盒 🥢</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+
+  .container {
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(20px);
+    border-radius: 32px;
+    padding: 40px;
+    max-width: 700px;
+    width: 100%;
+    border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+  }
+
+  h1 {
+    text-align: center;
+    color: #fff;
+    font-size: 28px;
+    margin-bottom: 6px;
+    letter-spacing: 2px;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: rgba(255,255,255,0.5);
+    font-size: 14px;
+    margin-bottom: 30px;
+  }
+
+  /* 筛选 tabs */
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+
+  .filter-btn {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: transparent;
+    color: rgba(255,255,255,0.6);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .filter-btn:hover { border-color: #f0a500; color: #f0a500; }
+  .filter-btn.active { background: #f0a500; color: #1a1a2e; border-color: #f0a500; font-weight: 600; }
+
+  /* 抽签区 */
+  .lottery-box {
+    background: rgba(0,0,0,0.3);
+    border-radius: 20px;
+    padding: 40px 20px;
+    text-align: center;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .lottery-box::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle at center, rgba(240,165,0,0.03), transparent 60%);
+    animation: pulse 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.5; }
+    50% { transform: scale(1.2); opacity: 1; }
+  }
+
+  .result-area {
+    position: relative;
+    z-index: 1;
+  }
+
+  .result-name {
+    font-size: 36px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 8px;
+    min-height: 50px;
+    transition: all 0.3s;
+  }
+
+  .result-category {
+    font-size: 14px;
+    color: #f0a500;
+    margin-bottom: 4px;
+    min-height: 20px;
+  }
+
+  .result-area-info {
+    font-size: 13px;
+    color: rgba(255,255,255,0.4);
+    min-height: 20px;
+  }
+
+  .result-placeholder {
+    color: rgba(255,255,255,0.2);
+    font-size: 18px;
+  }
+
+  /* 抽签动画 */
+  .spinning .result-name {
+    animation: spinText 0.1s linear infinite;
+  }
+
+  @keyframes spinText {
+    0% { transform: translateY(0); }
+    25% { transform: translateY(-5px); }
+    50% { transform: translateY(0); }
+    75% { transform: translateY(5px); }
+    100% { transform: translateY(0); }
+  }
+
+  .result-highlight {
+    animation: highlightPop 0.6s ease-out;
+  }
+
+  @keyframes highlightPop {
+    0% { transform: scale(0.5); opacity: 0; }
+    50% { transform: scale(1.15); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* 按钮 */
+  .draw-btn {
+    display: block;
+    width: 220px;
+    margin: 0 auto 20px;
+    padding: 16px 0;
+    font-size: 20px;
+    font-weight: 700;
+    border: none;
+    border-radius: 50px;
+    background: linear-gradient(135deg, #f0a500, #f2c94c);
+    color: #1a1a2e;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 8px 25px rgba(240,165,0,0.3);
+    letter-spacing: 2px;
+  }
+
+  .draw-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 35px rgba(240,165,0,0.5);
+  }
+
+  .draw-btn:active { transform: translateY(0); }
+  .draw-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* 历史记录 */
+  .history {
+    margin-top: 20px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    padding-top: 20px;
+  }
+
+  .history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .history-title {
+    color: rgba(255,255,255,0.5);
+    font-size: 13px;
+  }
+
+  .clear-btn {
+    background: none;
+    border: 1px solid rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.3);
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .clear-btn:hover { border-color: #e74c3c; color: #e74c3c; }
+
+  .history-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .history-tag {
+    background: rgba(255,255,255,0.06);
+    padding: 4px 12px;
+    border-radius: 12px;
+    color: rgba(255,255,255,0.5);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  /* 计数 */
+  .counter {
+    text-align: center;
+    color: rgba(255,255,255,0.2);
+    font-size: 12px;
+    margin-top: 12px;
+  }
+
+  /* 五彩纸屑 */
+  .confetti-piece {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    top: -10px;
+    z-index: 999;
+    animation: confettiFall linear forwards;
+    pointer-events: none;
+  }
+
+  @keyframes confettiFall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  @media (max-width: 500px) {
+    .container { padding: 20px; }
+    .result-name { font-size: 26px; }
+    .draw-btn { width: 180px; font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🥢 南宁美食抽签盒</h1>
+  <p class="subtitle">纠结吃什么？让命运替你决定！</p>
+
+  <!-- 分类筛选 -->
+  <div class="filters">
+    <button class="filter-btn active" data-filter="all">全部</button>
+    <button class="filter-btn" data-filter="老友粉">🍜 老友粉</button>
+    <button class="filter-btn" data-filter="广西菜">🍲 广西菜</button>
+    <button class="filter-btn" data-filter="粤菜">🥟 粤菜</button>
+    <button class="filter-btn" data-filter="火锅">🫕 火锅</button>
+    <button class="filter-btn" data-filter="烧烤夜宵">🍢 烧烤夜宵</button>
+    <button class="filter-btn" data-filter="甜品饮品">🧋 甜品饮品</button>
+    <button class="filter-btn" data-filter="异国料理">🍣 异国料理</button>
+    <button class="filter-btn" data-filter="漂亮饭">✨ 漂亮饭</button>
+    <button class="filter-btn" data-filter="小吃">🥟 小吃</button>
+  </div>
+
+  <!-- 抽签 -->
+  <div class="lottery-box" id="lotteryBox">
+    <div class="result-area">
+      <div class="result-name" id="resultName">🎰</div>
+      <div class="result-category" id="resultCategory"></div>
+      <div class="result-area-info" id="resultArea"></div>
+    </div>
+  </div>
+
+  <button class="draw-btn" id="drawBtn">🎲 抽一签！</button>
+
+  <!-- 历史 -->
+  <div class="history">
+    <div class="history-header">
+      <span class="history-title">📋 抽签记录</span>
+      <button class="clear-btn" id="clearBtn">清空</button>
+    </div>
+    <div class="history-list" id="historyList"></div>
+    <div class="counter" id="counter"></div>
+  </div>
+</div>
+
+<script>
+// ===================== 南宁餐厅数据 =====================
+const restaurants = [
+  // ---- 老友粉 ----
+  { name: '舒记老友粉', category: '老友粉', area: '中山路/七星路', desc: '南宁老字号，汤浓料足' },
+  { name: '复记老友粉', category: '老友粉', area: '中山路', desc: '中山路经典，排队也要吃' },
+  { name: '共一老友粉', category: '老友粉', area: '兴宁区', desc: '几十年的老味道' },
+  { name: '天福香老友粉', category: '老友粉', area: '临胜街', desc: '临胜街老牌粉店' },
+  { name: '邕味老友', category: '老友粉', area: '龙胜街', desc: '本地人推荐的老友粉' },
+  { name: '北泉姐老友粉', category: '老友粉', area: '兴宁区', desc: '人气超高的老友粉' },
+  { name: '细弟老友粉', category: '老友粉', area: '青秀区', desc: '酸辣适中，味道正宗' },
+
+  // ---- 广西菜 ----
+  { name: '桂小厨广西菜', category: '广西菜', area: '万象城/航洋国际', desc: '精品广西菜，环境好' },
+  { name: '瑶王府', category: '广西菜', area: '青秀区', desc: '瑶族特色风味' },
+  { name: '漓江人', category: '广西菜', area: '青秀区', desc: '桂林风味，啤酒鱼超赞' },
+  { name: '甘家界牌柠檬鸭', category: '广西菜', area: '青秀区', desc: '南宁必吃柠檬鸭' },
+  { name: '真好吃牛杂', category: '广西菜', area: '青秀区', desc: '牛杂煲一绝' },
+  { name: '蛙小侠', category: '广西菜', area: '万象城/朝阳', desc: '广西口味蛙锅' },
+  { name: '阿甘酒家', category: '广西菜', area: '青秀区', desc: '老牌广西菜馆' },
+
+  // ---- 粤菜 ----
+  { name: '点都德', category: '粤菜', area: '万象城', desc: '广州老字号茶楼，虾饺必点' },
+  { name: '金悦轩海鲜酒家', category: '粤菜', area: '青秀区', desc: '高端粤式海鲜' },
+  { name: '稻香', category: '粤菜', area: '万象城', desc: '经典港式茶餐厅' },
+  { name: '翠园', category: '粤菜', area: '万象城', desc: '米其级粤菜体验' },
+  { name: '广州酒家', category: '粤菜', area: '青秀区', desc: '老牌粤式餐厅' },
+
+  // ---- 火锅 ----
+  { name: '海底捞', category: '火锅', area: '万象城/航洋', desc: '服务好，放心吃' },
+  { name: '大龙燚火锅', category: '火锅', area: '青秀区', desc: '正宗四川火锅' },
+  { name: '小龙坎老火锅', category: '火锅', area: '青秀区', desc: '地道重庆味' },
+  { name: '谭鸭血老火锅', category: '火锅', area: '青秀区', desc: '鸭血火锅招牌' },
+  { name: '凑凑火锅', category: '火锅', area: '万象城', desc: '奶茶+火锅 CP' },
+  { name: '珮姐老火锅', category: '火锅', area: '青秀区', desc: '重庆排队王' },
+
+  // ---- 烧烤夜宵 ----
+  { name: '中山路夜市', category: '烧烤夜宵', area: '中山路', desc: '南宁夜宵圣地' },
+  { name: '建政路夜市', category: '烧烤夜宵', area: '建政路', desc: '本地人爱去的夜市' },
+  { name: '平西夜市', category: '烧烤夜宵', area: '江南区', desc: '性价比超高' },
+  { name: '今邕烧烤', category: '烧烤夜宵', area: '青秀区', desc: '环境好的烧烤店' },
+  { name: '宜州烤鱼', category: '烧烤夜宵', area: '青秀区', desc: '河池风味烤鱼' },
+  { name: '南铁夜市', category: '烧烤夜宵', area: '西乡塘', desc: '老南宁记忆中的味道' },
+
+  // ---- 甜品饮品 ----
+  { name: '鲜而纯甜品', category: '甜品饮品', area: '青秀区', desc: '传统糖水，双皮奶赞' },
+  { name: '黄记玉米汁', category: '甜品饮品', area: '中山路', desc: '中山路必喝' },
+  { name: '阿嬷手作', category: '甜品饮品', area: '万象城/航洋', desc: '广西本土奶茶之光' },
+  { name: '萃茶师', category: '甜品饮品', area: '多家分店', desc: '南宁本土茶饮品牌' },
+  { name: '察理王子', category: '甜品饮品', area: '多家分店', desc: '南宁老牌奶茶' },
+  { name: '冰冰酱', category: '甜品饮品', area: '青秀区', desc: '绵绵冰超好吃' },
+
+  // ---- 异国料理 ----
+  { name: '山盛日料', category: '异国料理', area: '青秀区', desc: '南宁顶级日料放题' },
+  { name: '大福家韩国料理', category: '异国料理', area: '青秀区', desc: '韩式烤肉性价比高' },
+  { name: '泰炯', category: '异国料理', area: '青秀区', desc: '泰式料理，冬阴功好喝' },
+  { name: '娘惹裙厨', category: '异国料理', area: '青秀区', desc: '东南亚娘惹菜' },
+  { name: '姜虎东白丁烤肉', category: '异国料理', area: '万象城', desc: '韩式烤肉人气王' },
+  { name: '太食獸', category: '异国料理', area: '万象城', desc: '新派泰式茶餐厅' },
+
+  // ---- 漂亮饭（高颜值约会餐厅） ----
+  { name: '乌布花园餐厅', category: '漂亮饭', area: '青秀区', desc: '花园风环境超美，约会必去' },
+  { name: '那·莲 高空餐厅', category: '漂亮饭', area: '青秀区', desc: '高空夜景，浪漫满分' },
+  { name: '岚 LAN·高空餐厅', category: '漂亮饭', area: '青秀区', desc: '360°俯瞰南宁夜景' },
+  { name: '花样西贡', category: '漂亮饭', area: '万象城', desc: '越南法式融合，环境精致' },
+  { name: '稻妻·创意日料', category: '漂亮饭', area: '青秀区', desc: '新派日料，摆盘如艺术品' },
+  { name: 'MATRIX 矩阵咖啡餐吧', category: '漂亮饭', area: '青秀区', desc: '工业风设计，随手出片' },
+  { name: 'BOOONS 泊云', category: '漂亮饭', area: '青秀区', desc: '轻奢氛围感餐厅' },
+  { name: '琥珀·法式甜品', category: '漂亮饭', area: '青秀区', desc: '法式甜品，颜值爆表' },
+  { name: '阮小姐的厨房', category: '漂亮饭', area: '青秀区', desc: '温馨私房菜，约会首选' },
+  { name: '17号私房菜馆', category: '漂亮饭', area: '青秀区', desc: '有格调的私房菜' },
+  { name: '颜食堂', category: '漂亮饭', area: '青秀区', desc: '名如其店，颜值餐厅' },
+  { name: '椰妹·原生态椰子鸡', category: '漂亮饭', area: '青秀区', desc: '小清新风格椰子鸡' },
+  { name: '鱼上·活鱼料理', category: '漂亮饭', area: '青秀区', desc: '精致鱼料理，摆盘讲究' },
+  { name: '半坡咖啡', category: '漂亮饭', area: '青秀区', desc: '文艺咖啡馆，适合慢聊' },
+  { name: '在野·云端餐厅', category: '漂亮饭', area: '青秀区', desc: '高空餐厅，俯瞰城市' },
+  { name: '胡桃里音乐酒馆', category: '漂亮饭', area: '青秀区', desc: '有驻唱有氛围，约会圣地' },
+  { name: '花·fleur 高空西餐厅', category: '漂亮饭', area: '青秀区', desc: '高空西餐，浪漫约会' },
+  { name: '新鲜志', category: '漂亮饭', area: '青秀区', desc: '轻食简餐，ins风高颜值' },
+  { name: '集渔·泰式海鲜火锅', category: '漂亮饭', area: '青秀区', desc: 'ins风泰式火锅，好看又好吃' },
+  { name: '大满足·东南亚餐厅', category: '漂亮饭', area: '青秀区', desc: '东南亚菜，环境有格调' },
+
+  // ---- 小吃 ----
+  { name: '水街美食', category: '小吃', area: '水街', desc: '南宁传统小吃集散地' },
+  { name: '老甘粉饺', category: '小吃', area: '水街', desc: '百年老字号粉饺' },
+  { name: '黄阿婆水街粉虫', category: '小吃', area: '水街', desc: '南宁特色粉虫' },
+  { name: '梁记卷筒粉', category: '小吃', area: '青秀区', desc: '卷筒粉皮薄馅多' },
+  { name: '葛师傅香肉粉', category: '小吃', area: '青秀区', desc: '南宁特色香肉粉' },
+  { name: '扣肉糯米饭', category: '小吃', area: '水街', desc: '经典南宁早餐' },
+];
+
+// ===================== 状态 =====================
+let currentFilter = 'all';
+let history = JSON.parse(localStorage.getItem('nnFoodHistory') || '[]');
+let isSpinning = false;
+let timer = null;
+
+// ===================== DOM =====================
+const resultName = document.getElementById('resultName');
+const resultCategory = document.getElementById('resultCategory');
+const resultArea = document.getElementById('resultArea');
+const lotteryBox = document.getElementById('lotteryBox');
+const drawBtn = document.getElementById('drawBtn');
+const historyList = document.getElementById('historyList');
+const counter = document.getElementById('counter');
+
+// ===================== 工具 =====================
+function getFiltered() {
+  if (currentFilter === 'all') return restaurants;
+  return restaurants.filter(r => r.category === currentFilter);
+}
+
+function pickRandom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+// ===================== 五彩纸屑 =====================
+function fireConfetti() {
+  const colors = ['#f0a500', '#f2c94c', '#e74c3c', '#2ecc71', '#3498db', '#9b59b6', '#e91e63', '#ff6b6b'];
+  for (let i = 0; i < 60; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.left = Math.random() * 100 + 'vw';
+    el.style.background = colors[Math.floor(Math.random() * colors.length)];
+    el.style.width = (Math.random() * 8 + 4) + 'px';
+    el.style.height = (Math.random() * 8 + 4) + 'px';
+    el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    el.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
+    el.style.animationDelay = (Math.random() * 0.8) + 's';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3000);
+  }
+}
+
+// ===================== 抽签 =====================
+function draw() {
+  if (isSpinning) return;
+
+  const pool = getFiltered();
+  if (pool.length === 0) {
+    resultName.textContent = '😅 没有这个分类的餐厅';
+    resultCategory.textContent = '';
+    resultArea.textContent = '';
+    return;
+  }
+
+  isSpinning = true;
+  drawBtn.disabled = true;
+  lotteryBox.classList.add('spinning');
+
+  // 快速轮转效果
+  let count = 0;
+  const maxCount = 15;
+
+  timer = setInterval(() => {
+    const rand = pickRandom(pool);
+    resultName.textContent = rand.name;
+    count++;
+    if (count >= maxCount) {
+      clearInterval(timer);
+      // 最终结果
+      const winner = pickRandom(pool);
+      resultName.textContent = winner.name;
+      resultName.className = 'result-name result-highlight';
+      resultCategory.textContent = winner.category;
+      resultArea.textContent = winner.area + ' · ' + winner.desc;
+
+      lotteryBox.classList.remove('spinning');
+      isSpinning = false;
+      drawBtn.disabled = false;
+
+      // 记录历史
+      history.unshift(winner.name);
+      if (history.length > 20) history.pop();
+      localStorage.setItem('nnFoodHistory', JSON.stringify(history));
+      renderHistory();
+
+      // 放烟花 🎉
+      fireConfetti();
+    }
+  }, 80);
+}
+
+// ===================== 历史 =====================
+function renderHistory() {
+  if (history.length === 0) {
+    historyList.innerHTML = '<span style="color:rgba(255,255,255,0.2);font-size:12px;">还没有抽签记录</span>';
+    counter.textContent = '';
+    return;
+  }
+  historyList.innerHTML = history.map(h => `<span class="history-tag">${h}</span>`).join('');
+  counter.textContent = `已抽 ${history.length} 次`;
+}
+
+// ===================== 事件 =====================
+drawBtn.addEventListener('click', draw);
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    currentFilter = this.dataset.filter;
+
+    // 重置显示
+    clearInterval(timer);
+    isSpinning = false;
+    drawBtn.disabled = false;
+    lotteryBox.classList.remove('spinning');
+    resultName.textContent = '🎰';
+    resultName.className = 'result-name';
+    resultCategory.textContent = `已选: ${this.textContent}`;
+    resultArea.textContent = `共 ${getFiltered().length} 家餐厅`;
+  });
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  history = [];
+  localStorage.removeItem('nnFoodHistory');
+  renderHistory();
+});
+
+// ===================== 随机情侣模式 =====================
+// 键盘快捷键: 空格 = 抽签, R = 随机分类
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.code === 'Space') { e.preventDefault(); draw(); }
+  if (e.code === 'KeyR') {
+    const btns = document.querySelectorAll('.filter-btn');
+    const rand = btns[Math.floor(Math.random() * btns.length)];
+    rand.click();
+  }
+});
+
+// ===================== 初始化 =====================
+renderHistory();
+resultCategory.textContent = `全部 · ${restaurants.length} 家餐厅`;
+resultArea.textContent = '点击🎲抽一签 或 按空格键';
+
+// 提示快捷键
+console.log('🎮 快捷键: 空格=抽签  R=随机分类');
+</script>
+</body>
+</html>
